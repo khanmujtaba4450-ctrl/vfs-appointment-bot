@@ -1,0 +1,20 @@
+# Environment / secrets
+.env
+
+# Chrome profile data
+chrome-profile/
+*-profile/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
