@@ -18,3 +18,7 @@ env/
 .DS_Store
 .idea/
 .vscode/
+
+# Logs
+*.log
+chrome_output.txt

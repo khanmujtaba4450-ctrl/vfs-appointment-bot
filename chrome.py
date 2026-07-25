@@ -79,15 +79,29 @@ def launch_chrome(
         "--no-default-browser-check",
         "--start-maximized",
     ]
+
+    # Auto-fallback to headless if running on Linux and DISPLAY is missing
+    if sys.platform.startswith("linux") and "DISPLAY" not in os.environ:
+        print("[chrome] DISPLAY is missing. Launching Chrome in headless mode with --no-sandbox...")
+        args.extend(["--headless", "--no-sandbox"])
+
     if extra_args:
         args.extend(extra_args)
 
     print(f"[chrome] Launching: {executable} (debug port {debug_port})")
+
+    # We will log to chrome_launch.log for better debugging
+    log_file_path = Path("chrome_launch.log")
+    log_file = open(log_file_path, "w", encoding="utf-8")
+
     process = subprocess.Popen(
         args,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+        stdout=log_file,
+        stderr=log_file,
     )
+    # Close parent-side file handle immediately to prevent file descriptor leaks.
+    # The child process still has its duplicated handles for output redirection.
+    log_file.close()
 
     deadline = time.time() + 30
     while time.time() < deadline:
@@ -95,6 +109,13 @@ def launch_chrome(
             print("[chrome] Remote debugging endpoint is ready.")
             return process
         if process.poll() is not None:
+            # Read and print the last 20 lines of chrome_launch.log to help diagnose
+            try:
+                logs = log_file_path.read_text(encoding="utf-8").splitlines()
+                last_logs = "\n".join(logs[-20:])
+                print(f"[chrome] Chrome process terminated early. Last logs:\n{last_logs}")
+            except Exception as e:
+                print(f"[chrome] Failed to read logs: {e}")
             raise RuntimeError("Chrome exited before the debug port became available.")
         time.sleep(0.5)
 

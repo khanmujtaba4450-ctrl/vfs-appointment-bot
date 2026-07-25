@@ -58,10 +58,10 @@ def _fill_first(page: Page, selectors: list[str], value: str, label: str) -> Non
     for selector in selectors:
         locator = page.locator(selector)
         try:
-            if locator.count() > 0:
-                locator.first.fill(value)
-                print(f"[bot] Filled {label} field ({selector}).")
-                return
+            locator.first.wait_for(state="visible", timeout=3000)
+            locator.first.fill(value)
+            print(f"[bot] Filled {label} field ({selector}).")
+            return
         except PlaywrightTimeoutError:
             continue
     print(f"[bot] WARNING: could not find the {label} field. Fill it manually.")
@@ -70,15 +70,20 @@ def _fill_first(page: Page, selectors: list[str], value: str, label: str) -> Non
 def start_new_booking(page: Page, cfg: Config) -> None:
     """Drive the post-login 'New Booking' flow."""
     print("[bot] Starting the New Booking flow...")
+    button_clicked = False
     for label in ("Start New Booking", "New Booking", "Book Appointment", "Start"):
         button = page.get_by_role("button", name=label)
         try:
-            if button.count() > 0:
-                button.first.click()
-                print(f"[bot] Clicked '{label}'.")
-                break
+            button.first.wait_for(state="visible", timeout=3000)
+            button.first.click()
+            print(f"[bot] Clicked '{label}'.")
+            button_clicked = True
+            break
         except PlaywrightTimeoutError:
             continue
+
+    if not button_clicked:
+        print("[bot] WARNING: 'New Booking' button not found/clicked. Continuing anyway.")
 
     fill_application_details(page, cfg.center, cfg.category, cfg.sub_category)
     fill_your_details(page, cfg.applicant)
