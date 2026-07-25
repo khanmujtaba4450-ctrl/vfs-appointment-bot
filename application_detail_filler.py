@@ -35,9 +35,10 @@ def _select_mat_option(page: Page, select_label: str, option_text: str) -> bool:
     trigger = None
     for candidate in triggers:
         try:
-            if candidate.count() > 0:
-                trigger = candidate.first
-                break
+            first_loc = candidate.first
+            first_loc.wait_for(state="visible", timeout=3000)
+            trigger = first_loc
+            break
         except PlaywrightTimeoutError:
             continue
 
@@ -59,6 +60,14 @@ def fill_application_details(page: Page, center: str, category: str, sub_categor
     Parameters mirror the values configured in ``.env``: the application centre,
     visa category and optional sub-category.
     """
+    # Wait for the main page elements or visa centers to appear
+    print("[application] Waiting for page/dropdowns to load...")
+    try:
+        # We can wait for a general select or form field to be visible first
+        page.locator("mat-select").first.wait_for(state="visible", timeout=15000)
+    except PlaywrightTimeoutError:
+        print("[application] Warning: No mat-select became visible within 15s.")
+
     print("[application] Selecting Visa Application Centre:", center)
     if not _select_mat_option(page, "Visa Application Centre", center):
         # Fall back to the more generic label some portals use.
@@ -77,10 +86,10 @@ def fill_application_details(page: Page, center: str, category: str, sub_categor
     for label in ("Continue", "Next", "Save and Continue"):
         button = page.get_by_role("button", name=label)
         try:
-            if button.count() > 0 and button.first.is_enabled():
-                button.first.click()
-                print(f"[application] Clicked '{label}'.")
-                return
+            button.first.wait_for(state="visible", timeout=3000)
+            button.first.click(timeout=5000)  # Wait for it to be actionable/enabled
+            print(f"[application] Clicked '{label}'.")
+            return
         except PlaywrightTimeoutError:
             continue
     print("[application] No continue button clicked; verify the step manually.")
